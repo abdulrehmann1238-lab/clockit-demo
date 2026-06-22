@@ -1,65 +1,133 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import React, { useState, useEffect } from "react";
+import { useDemo } from "@/context/DemoContext";
+import { Loader } from "@/components/shared/Loader";
+import { DemoHud } from "@/components/shared/DemoHud";
+import { Navbar } from "@/components/shared/Navbar";
+import { Sidebar } from "@/components/shared/Sidebar";
+import Lenis from "lenis";
+
+// Pages
+import { LandingPage } from "@/components/pages/LandingPage";
+import { DashboardPage } from "@/components/pages/DashboardPage";
+import { TasksPage } from "@/components/pages/TasksPage";
+import { OfferwallsPage } from "@/components/pages/OfferwallsPage";
+import { StreakPage } from "@/components/pages/StreakPage";
+import { LuckyWheelPage } from "@/components/pages/LuckyWheelPage";
+import { VideosPage } from "@/components/pages/VideosPage";
+import { ReferralsPage } from "@/components/pages/ReferralsPage";
+import { ShopPage } from "@/components/pages/ShopPage";
+import { CheckoutPage } from "@/components/pages/CheckoutPage";
+import { SecurityPage } from "@/components/pages/SecurityPage";
+import { LeaderboardsPage } from "@/components/pages/LeaderboardsPage";
+import { AchievementsPage } from "@/components/pages/AchievementsPage";
+import { ProfilePage } from "@/components/pages/ProfilePage";
+import { AdminPage } from "@/components/pages/AdminPage";
+
+export default function RootPage() {
+  const { activeTab, setActiveTab } = useDemo();
+  const [loading, setLoading] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  // Initialize Lenis smooth scroll on public landing page
+  useEffect(() => {
+    if (activeTab === "landing" && !loading) {
+      const lenis = new Lenis({
+        duration: 1.2,
+        easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+        smoothWheel: true,
+      });
+
+      let rafId: number;
+      const raf = (time: number) => {
+        lenis.raf(time);
+        rafId = requestAnimationFrame(raf);
+      };
+
+      rafId = requestAnimationFrame(raf);
+
+      return () => {
+        lenis.destroy();
+        cancelAnimationFrame(rafId);
+      };
+    }
+  }, [activeTab, loading]);
+
+  // Reset window scroll position to the top immediately when switching tabs to prevent scroll clipping
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [activeTab]);
+
+  // Render appropriate content page based on active Tab state
+  const renderPageContent = () => {
+    switch (activeTab) {
+      case "landing":
+        return <LandingPage />;
+      case "dashboard":
+        return <DashboardPage />;
+      case "tasks":
+        return <TasksPage />;
+      case "offerwalls":
+        return <OfferwallsPage />;
+      case "check-in":
+        return <StreakPage />;
+      case "lucky-wheel":
+        return <LuckyWheelPage />;
+      case "videos":
+        return <VideosPage />;
+      case "referrals":
+        return <ReferralsPage />;
+      case "shop":
+        return <ShopPage />;
+      case "checkout":
+        return <CheckoutPage />;
+      case "security":
+        return <SecurityPage />;
+      case "leaderboards":
+        return <LeaderboardsPage />;
+      case "achievements":
+        return <AchievementsPage />;
+      case "profile":
+        return <ProfilePage />;
+      case "admin":
+        return <AdminPage />;
+      default:
+        return <LandingPage />;
+    }
+  };
+
+  if (loading) {
+    return <Loader onComplete={() => setLoading(false)} />;
+  }
+
+  const isLanding = activeTab === "landing";
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="flex flex-col min-h-screen">
+      {/* Dynamic Demo Control Bar HUD */}
+      <DemoHud />
+
+      {/* Primary Navigation Navbar */}
+      <Navbar onToggleSidebar={() => setSidebarOpen(!sidebarOpen)} />
+
+      {isLanding ? (
+        /* Standard Landing Layout */
+        <main className="flex-1">
+          {renderPageContent()}
+        </main>
+      ) : (
+        /* Dashboard Portal Wrapper Frame with Sidebar Layout */
+        <div className="flex-1 flex bg-cream">
+          {/* Collapsible Sidebar */}
+          <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+
+          {/* Dynamic Content Viewport */}
+          <main className="flex-1 p-4 sm:p-6 md:p-8 lg:p-10 max-w-7xl overflow-x-hidden">
+            {renderPageContent()}
+          </main>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+      )}
     </div>
   );
 }
